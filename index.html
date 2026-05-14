@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CRM · Chácara São Pedro</title>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ============================================================
+   CSS VARIABLES & RESET
+   ============================================================ */
+:root {
+  --green:       #1B4332;
+  --green-mid:   #2D6A4F;
+  --green-light: #40916C;
+  --gold:        #C9922A;
+  --gold-light:  #E8B84B;
+  --cream:       #FAF6EF;
+  --cream-dark:  #F0E9DB;
+  --white:       #FFFFFF;
+  --text:        #1A1A2E;
+  --text-2:      #5A5A72;
+  --text-3:      #9A9AB0;
+  --border:      #E2D9C8;
+
+  --hot:         #C1121F;
+  --hot-bg:      #FFF0F0;
+  --warm:        #E07A00;
+  --warm-bg:     #FFF6E8;
+  --cold:        #457B9D;
+  --cold-bg:     #EBF4FA;
+  --visit:       #9B59B6;
+  --visit-bg:    #F5EEF8;
+  --waiting:     #E09000;
+  --waiting-bg:  #FFFBE8;
+  --nego:        #16537E;
+  --nego-bg:     #EAF4FB;
+  --won:         #1A7A4A;
+  --won-bg:      #EAFAF1;
+  --lost:        #7D7D8C;
+  --lost-bg:     #F5F5F7;
+  --new:         #1565C0;
+  --new-bg:      #EEF4FF;
+
+  --shadow-sm:   0 1px 4px rgba(27,67,50,.08);
+  --shadow:      0 2px 12px rgba(27,67,50,.12);
+  --shadow-lg:   0 8px 32px rgba(27,67,50,.16);
+  --r:           14px;
+  --r-sm:        8px;
+  --sidebar:     256px;
+  --header:      64px;
+  --botnav:      68px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--cream);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============================================================
+   SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+#app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+/* --- HEADER --- */
+#header {
+  position: fixed; top: 0; left: 0; right: 0; height: var(--header);
+  background: var(--green);
+  display: flex; align-items: center; gap: 12px; padding: 0 20px;
+  z-index: 200;
+  box-shadow: 0 2px 12px rgba(0,0,0,.25);
+}
+
+.header-logo {
+  display: flex; align-items: center; gap: 10px;
+  color: var(--white); flex: 1;
+}
+.header-logo svg { width: 32px; height: 32px; flex-shrink: 0; }
+.header-logo-text { line-height: 1.1; }
+.header-logo-text .brand { font-family: 'Playfair Display', serif; font-size: 16px; font-weight: 600; color: #fff; }
+.header-logo-text .sub { font-size: 10px; color: rgba(255,255,255,.55); letter-spacing: .8px; text-transform: uppercase; }
+
+.header-time-block {
+  text-align: right; color: rgba(255,255,255,.85); flex-shrink: 0;
+}
+.header-time { font-family: 'Playfair Display', serif; font-size: 17px; font-weight: 600; color: var(--gold-light); }
+.header-date { font-size: 10px; color: rgba(255,255,255,.55); }
+
+#notif-btn {
+  position: relative; background: rgba(255,255,255,.1); border: none; border-radius: 10px;
+  width: 40px; height: 40px; cursor: pointer; display: flex; align-items: center;
+  justify-content: center; color: white; transition: background .2s;
+  flex-shrink: 0;
+}
+#notif-btn:hover { background: rgba(255,255,255,.2); }
+#notif-badge {
+  position: absolute; top: 6px; right: 6px; width: 10px; height: 10px;
+  background: var(--hot); border: 2px solid var(--green); border-radius: 50%;
+  display: none;
+}
+
+/* --- SIDEBAR (desktop) --- */
+#sidebar {
+  position: fixed; top: var(--header); left: 0; bottom: 0;
+  width: var(--sidebar);
+  background: var(--white);
+  border-right: 1px solid var(--border);
+  padding: 20px 12px;
+  overflow-y: auto;
+  z-index: 100;
+  display: flex; flex-direction: column; gap: 4px;
+  transition: transform .3s;
+}
+
+.nav-section-label {
+  font-size: 10px; font-weight: 600; letter-spacing: 1.2px;
+  text-transform: uppercase; color: var(--text-3);
+  padding: 8px 8px 4px; margin-top: 8px;
+}
+
+.nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 12px; border-radius: var(--r-sm);
+  cursor: pointer; transition: all .18s; color: var(--text-2);
+  font-weight: 500; font-size: 14px; border: none; background: none; width: 100%;
+  text-align: left;
+}
+.nav-item svg { width: 18px; height: 18px; flex-shrink: 0; }
+.nav-item:hover { background: var(--cream); color: var(--green); }
+.nav-item.active { background: #EAF4EE; color: var(--green); font-weight: 600; }
+.nav-item.active svg { color: var(--green-light); }
+
+.nav-badge {
+  margin-left: auto; background: var(--hot); color: white;
+  border-radius: 99px; font-size: 11px; font-weight: 600;
+  padding: 1px 7px; min-width: 20px; text-align: center;
+}
+
+/* --- MAIN CONTENT --- */
+#main {
+  position: fixed; top: var(--header); bottom: 0;
+  left: var(--sidebar); right: 0;
+  overflow-y: auto;
+  padding: 24px;
+  background: var(--cream);
+}
+
+/* --- BOTTOM NAV (mobile) --- */
+#bottom-nav {
+  display: none;
+  position: fixed; bottom: 0; left: 0; right: 0;
+  height: var(--botnav);
+  background: var(--white);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -4px 16px rgba(0,0,0,.08);
+  z-index: 200;
+}
+.bottom-nav-items {
+  display: flex; height: 100%; align-items: stretch;
+}
+.bnav-item {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 3px; cursor: pointer; border: none;
+  background: none; color: var(--text-3); font-size: 10px; font-weight: 500;
+  transition: color .18s; position: relative;
+}
+.bnav-item svg { width: 22px; height: 22px; }
+.bnav-item.active { color: var(--green); }
+.bnav-item.active::after {
+  content: ''; position: absolute; top: 0; left: 25%; right: 25%; height: 2px;
+  background: var(--green); border-radius: 0 0 4px 4px;
+}
+.bnav-badge {
+  position: absolute; top: 8px; right: calc(50% - 18px);
+  background: var(--hot); color: white; border-radius: 99px;
+  font-size: 9px; font-weight: 700; padding: 0 5px; min-width: 16px;
+  text-align: center; line-height: 16px; height: 16px;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 768px) {
+  #sidebar { display: none !important; }
+  #bottom-nav { display: flex !important; }
+  #main { left: 0; padding: 16px 16px calc(var(--botnav) + 16px); }
+}
+
+/* ============================================================
+   PAGE SECTIONS
+   ============================================================ */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ============================================================
+   PAGE HEADER
+   ============================================================ */
+.page-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 24px; flex-wrap: wrap; gap: 12px;
+}
+.page-title { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 700; color: var(--text); }
+.page-subtitle { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 10px 20px; border-radius: var(--r-sm); border: none;
+  cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 14px;
+  font-weight: 600; transition: all .18s; white-space: nowrap;
+}
+.btn-primary { background: var(--green); color: white; }
+.btn-primary:hover { background: var(--green-mid); transform: translateY(-1px); box-shadow: var(--shadow); }
+.btn-gold { background: var(--gold); color: white; }
+.btn-gold:hover { background: var(--gold-light); }
+.btn-outline { background: white; color: var(--green); border: 1.5px solid var(--green); }
+.btn-outline:hover { background: var(--cream); }
+.btn-ghost { background: transparent; color: var(--text-2); border: 1px solid var(--border); }
+.btn-ghost:hover { background: var(--cream); }
+.btn-danger { background: var(--hot); color: white; }
+.btn-sm { padding: 7px 14px; font-size: 13px; }
+.btn-icon { padding: 9px; min-width: auto; }
+
+/* ============================================================
+   CARDS
+   ============================================================ */
+.card {
+  background: var(--white); border-radius: var(--r);
+  box-shadow: var(--shadow-sm); border: 1px solid var(--border);
+  overflow: hidden;
+}
+.card-body { padding: 20px; }
+.card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+
+/* ============================================================
+   STAT CARDS
+   ============================================================ */
+.stats-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px; margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--white); border-radius: var(--r); padding: 18px 20px;
+  border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+  position: relative; overflow: hidden; cursor: pointer; transition: all .2s;
+}
+.stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.stat-card::before {
+  content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3px;
+}
+.stat-card.green::before { background: var(--green-light); }
+.stat-card.hot::before { background: var(--hot); }
+.stat-card.gold::before { background: var(--gold); }
+.stat-card.blue::before { background: var(--cold); }
+.stat-card.purple::before { background: var(--visit); }
+
+.stat-icon { font-size: 22px; margin-bottom: 8px; }
+.stat-value { font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 700; color: var(--text); }
+.stat-label { font-size: 12px; color: var(--text-2); font-weight: 500; margin-top: 2px; }
+
+/* ============================================================
+   ALERT BANNER
+   ============================================================ */
+#alert-banner {
+  background: linear-gradient(135deg, var(--hot), #FF4D6D);
+  color: white; border-radius: var(--r); padding: 16px 20px;
+  display: none; margin-bottom: 20px; align-items: center; gap: 14px;
+  animation: pulseAlert 2s infinite;
+}
+@keyframes pulseAlert {
+  0%,100% { box-shadow: 0 0 0 0 rgba(193,18,31,.3); }
+  50% { box-shadow: 0 0 0 8px rgba(193,18,31,0); }
+}
+#alert-banner.show { display: flex; }
+.alert-icon { font-size: 24px; flex-shrink: 0; }
+.alert-content { flex: 1; }
+.alert-title { font-weight: 700; font-size: 15px; }
+.alert-sub { font-size: 13px; opacity: .9; }
+
+/* ============================================================
+   LEAD LIST
+   ============================================================ */
+.lead-list { display: flex; flex-direction: column; gap: 10px; }
+
+.lead-card {
+  background: var(--white); border-radius: var(--r); border: 1px solid var(--border);
+  padding: 16px 18px; cursor: pointer; transition: all .2s;
+  display: flex; align-items: center; gap: 14px;
+}
+.lead-card:hover { border-color: var(--green-light); box-shadow: var(--shadow); transform: translateY(-1px); }
+.lead-card.overdue { border-left: 3px solid var(--hot); background: #FFFBFB; }
+.lead-card.today { border-left: 3px solid var(--gold); background: #FFFDF5; }
+
+.lead-avatar {
+  width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; font-family: 'Playfair Display', serif; font-size: 18px;
+  font-weight: 700; flex-shrink: 0; color: white;
+}
+
+.lead-info { flex: 1; min-width: 0; }
+.lead-name { font-weight: 600; font-size: 15px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lead-meta { display: flex; align-items: center; gap: 10px; margin-top: 4px; flex-wrap: wrap; }
+.lead-phone { font-size: 13px; color: var(--text-2); }
+.lead-event-date { font-size: 12px; color: var(--text-3); }
+
+.lead-right { text-align: right; flex-shrink: 0; }
+.lead-followup-label { font-size: 11px; color: var(--text-3); margin-bottom: 3px; }
+.lead-followup-time { font-size: 13px; font-weight: 600; }
+.lead-followup-time.overdue { color: var(--hot); }
+.lead-followup-time.today { color: var(--warm); }
+.lead-followup-time.future { color: var(--text-2); }
+
+/* ============================================================
+   STATUS BADGE
+   ============================================================ */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 600;
+  white-space: nowrap;
+}
+.badge-hot    { background: var(--hot-bg);     color: var(--hot);     }
+.badge-warm   { background: var(--warm-bg);    color: var(--warm);    }
+.badge-cold   { background: var(--cold-bg);    color: var(--cold);    }
+.badge-visit  { background: var(--visit-bg);   color: var(--visit);   }
+.badge-waiting{ background: var(--waiting-bg); color: var(--waiting); }
+.badge-nego   { background: var(--nego-bg);    color: var(--nego);    }
+.badge-won    { background: var(--won-bg);     color: var(--won);     }
+.badge-lost   { background: var(--lost-bg);    color: var(--lost);    }
+.badge-new    { background: var(--new-bg);     color: var(--new);     }
+
+/* ============================================================
+   FILTER BAR
+   ============================================================ */
+.filter-bar {
+  display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; align-items: center;
+}
+.search-box {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--white); border: 1px solid var(--border); border-radius: var(--r-sm);
+  padding: 8px 14px; flex: 1; min-width: 200px;
+}
+.search-box svg { color: var(--text-3); flex-shrink: 0; }
+.search-box input {
+  border: none; outline: none; background: none; font-family: 'DM Sans', sans-serif;
+  font-size: 14px; width: 100%; color: var(--text);
+}
+
+.filter-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.filter-tab {
+  padding: 7px 14px; border-radius: 99px; border: 1.5px solid var(--border);
+  background: var(--white); font-size: 12px; font-weight: 600; cursor: pointer;
+  color: var(--text-2); transition: all .18s; white-space: nowrap;
+}
+.filter-tab:hover { border-color: var(--green); color: var(--green); }
+.filter-tab.active { background: var(--green); border-color: var(--green); color: white; }
+
+/* ============================================================
+   MODAL
+   ============================================================ */
+#modal-overlay {
+  position: fixed; inset: 0; background: rgba(26,26,46,.55);
+  z-index: 500; display: none; align-items: center; justify-content: center;
+  padding: 16px; backdrop-filter: blur(4px);
+}
+#modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--white); border-radius: var(--r); width: 100%;
+  max-width: 580px; max-height: 90vh; display: flex; flex-direction: column;
+  box-shadow: var(--shadow-lg); animation: modalIn .25s ease;
+}
+@keyframes modalIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+.modal-header {
+  padding: 20px 24px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+}
+.modal-title { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700; }
+.modal-close {
+  width: 32px; height: 32px; border-radius: 8px; border: none; background: var(--cream);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  color: var(--text-2); transition: background .18s;
+}
+.modal-close:hover { background: var(--cream-dark); }
+
+.modal-body { padding: 24px; overflow-y: auto; flex: 1; }
+.modal-footer {
+  padding: 16px 24px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-shrink: 0;
+}
+
+/* ============================================================
+   FORM
+   ============================================================ */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-grid .span-2 { grid-column: span 2; }
+
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-label { font-size: 12px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .5px; }
+.form-control {
+  padding: 10px 13px; border: 1.5px solid var(--border); border-radius: var(--r-sm);
+  font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text);
+  background: var(--cream); outline: none; transition: border .18s;
+  width: 100%;
+}
+.form-control:focus { border-color: var(--green-light); background: var(--white); }
+textarea.form-control { resize: vertical; min-height: 80px; }
+select.form-control { cursor: pointer; }
+
+@media (max-width: 480px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .form-grid .span-2 { grid-column: span 1; }
+}
+
+/* ============================================================
+   TODAY'S TASKS
+   ============================================================ */
+.tasks-section { margin-bottom: 24px; }
+.tasks-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.tasks-title { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 600; }
+
+.task-item {
+  background: var(--white); border-radius: var(--r-sm); border: 1px solid var(--border);
+  padding: 14px 16px; display: flex; align-items: center; gap: 12px;
+  cursor: pointer; transition: all .18s;
+}
+.task-item + .task-item { margin-top: 8px; }
+.task-item:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
+.task-item.overdue { background: #FFF8F8; border-color: rgba(193,18,31,.2); }
+.task-item.today-task { background: #FFFDF5; border-color: rgba(224,122,0,.2); }
+
+.task-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+.task-body { flex: 1; min-width: 0; }
+.task-name { font-weight: 600; font-size: 14px; }
+.task-detail { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+.task-time { font-size: 12px; font-weight: 700; flex-shrink: 0; }
+
+/* ============================================================
+   DETAIL PANEL
+   ============================================================ */
+.detail-section { margin-bottom: 20px; }
+.detail-section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-3); margin-bottom: 10px; }
+.detail-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--cream-dark); }
+.detail-row:last-child { border-bottom: none; }
+.detail-key { font-size: 13px; color: var(--text-2); flex: 0 0 120px; }
+.detail-val { font-size: 13px; font-weight: 500; flex: 1; }
+
+.history-item {
+  background: var(--cream); border-radius: var(--r-sm); padding: 12px 14px;
+  margin-bottom: 8px; border-left: 3px solid var(--green-light);
+}
+.history-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.history-type { font-size: 12px; font-weight: 600; color: var(--green-mid); text-transform: uppercase; }
+.history-date { font-size: 11px; color: var(--text-3); }
+.history-content { font-size: 13px; color: var(--text); }
+
+/* ============================================================
+   QUICK ACTION BAR
+   ============================================================ */
+.quick-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.qa-btn {
+  flex: 1; min-width: 100px; padding: 10px 12px; border-radius: var(--r-sm);
+  border: 1.5px solid var(--border); background: var(--white); cursor: pointer;
+  font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600;
+  color: var(--text-2); transition: all .18s; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.qa-btn:hover { border-color: var(--green); color: var(--green); background: var(--cream); }
+.qa-btn span.icon { font-size: 18px; }
+
+/* ============================================================
+   AGENDA / CALENDAR
+   ============================================================ */
+.agenda-list { display: flex; flex-direction: column; gap: 8px; }
+.agenda-day-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-3); padding: 4px 0; margin-top: 8px; }
+.agenda-item {
+  background: var(--white); border-radius: var(--r-sm); padding: 12px 16px;
+  border: 1px solid var(--border); display: flex; align-items: center; gap: 12px;
+  cursor: pointer; transition: all .18s;
+}
+.agenda-item:hover { box-shadow: var(--shadow); }
+.agenda-time { font-size: 13px; font-weight: 700; color: var(--green-mid); flex: 0 0 50px; }
+.agenda-content { flex: 1; }
+.agenda-name { font-weight: 600; font-size: 14px; }
+.agenda-note { font-size: 12px; color: var(--text-2); }
+
+/* ============================================================
+   EMPTY STATE
+   ============================================================ */
+.empty-state {
+  text-align: center; padding: 48px 20px; color: var(--text-2);
+}
+.empty-state .big-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state h3 { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--text); margin-bottom: 6px; }
+.empty-state p { font-size: 14px; max-width: 300px; margin: 0 auto 16px; }
+
+/* ============================================================
+   FAB
+   ============================================================ */
+#fab {
+  position: fixed; bottom: calc(var(--botnav) + 16px); right: 16px;
+  width: 54px; height: 54px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--green-light), var(--green));
+  color: white; border: none; cursor: pointer;
+  box-shadow: 0 4px 20px rgba(27,67,50,.35); display: none;
+  align-items: center; justify-content: center; z-index: 150;
+  font-size: 24px; transition: transform .2s;
+}
+#fab:hover { transform: scale(1.08); }
+
+@media (max-width: 768px) { #fab { display: flex; } }
+
+/* ============================================================
+   NOTIFICATION PANEL
+   ============================================================ */
+#notif-panel {
+  position: fixed; top: var(--header); right: 0; bottom: 0; width: 320px;
+  background: var(--white); border-left: 1px solid var(--border);
+  box-shadow: var(--shadow-lg); z-index: 300; transform: translateX(100%);
+  transition: transform .3s; overflow-y: auto;
+  padding: 20px;
+}
+#notif-panel.open { transform: translateX(0); }
+.notif-panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.notif-panel-title { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; }
+.notif-item {
+  background: var(--cream); border-radius: var(--r-sm); padding: 12px 14px;
+  margin-bottom: 8px; border-left: 3px solid var(--gold); cursor: pointer;
+  transition: background .18s;
+}
+.notif-item:hover { background: var(--cream-dark); }
+.notif-item.urgent { border-left-color: var(--hot); }
+.notif-item-name { font-weight: 600; font-size: 14px; }
+.notif-item-text { font-size: 12px; color: var(--text-2); margin-top: 3px; }
+.notif-item-time { font-size: 11px; color: var(--text-3); margin-top: 4px; }
+
+/* ============================================================
+   WHATSAPP FLOAT
+   ============================================================ */
+.wa-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #25D366; color: white; padding: 8px 14px; border-radius: 99px;
+  text-decoration: none; font-size: 13px; font-weight: 600; transition: opacity .18s;
+  border: none; cursor: pointer;
+}
+.wa-btn:hover { opacity: .9; }
+
+/* ============================================================
+   MISC UTILITIES
+   ============================================================ */
+.text-overdue { color: var(--hot); }
+.text-today  { color: var(--warm); }
+.fw-600 { font-weight: 600; }
+.mt-4 { margin-top: 4px; }
+.mt-8 { margin-top: 8px; }
+.mt-16 { margin-top: 16px; }
+.mb-16 { margin-bottom: 16px; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.gap-8 { gap: 8px; }
+.divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+/* loading spinner */
+.spinner {
+  width: 40px; height: 40px; border: 3px solid var(--border);
+  border-top-color: var(--green); border-radius: 50%;
+  animation: spin .7s linear infinite; margin: 40px auto;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* toast */
+#toast {
+  position: fixed; bottom: calc(var(--botnav) + 16px); left: 50%; transform: translateX(-50%) translateY(80px);
+  background: var(--text); color: white; padding: 12px 20px; border-radius: 99px;
+  font-size: 14px; font-weight: 500; z-index: 600; transition: transform .3s;
+  white-space: nowrap; pointer-events: none;
+}
+#toast.show { transform: translateX(-50%) translateY(0); }
+@media (min-width: 769px) {
+  #toast { bottom: 24px; }
+}
+
+/* priority dot */
+.priority-alta  { background: var(--hot); }
+.priority-media { background: var(--warm); }
+.priority-baixa { background: var(--cold); }
+
+/* two-column dashboard */
+.dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 900px) { .dash-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     HEADER
+     ============================================================ -->
+<header id="header">
+  <div class="header-logo">
+    <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="40" height="40" rx="10" fill="rgba(255,255,255,.12)"/>
+      <path d="M20 6 C14 10 8 15 8 22 C8 30 14 35 20 35 C26 35 32 30 32 22 C32 15 26 10 20 6Z" fill="#40916C"/>
+      <path d="M20 12 C16 15 12 18 12 23 C12 28 16 31 20 31 C24 31 28 28 28 23 C28 18 24 15 20 12Z" fill="#D4A017"/>
+      <circle cx="20" cy="22" r="4" fill="white"/>
+    </svg>
+    <div class="header-logo-text">
+      <div class="brand">Chácara São Pedro</div>
+      <div class="sub">CRM · Gestão de Leads</div>
+    </div>
+  </div>
+
+  <div class="header-time-block">
+    <div class="header-time" id="clock">00:00</div>
+    <div class="header-date" id="date-display"></div>
+  </div>
+
+  <button id="notif-btn" onclick="toggleNotifPanel()" title="Notificações">
+    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/>
+    </svg>
+    <div id="notif-badge"></div>
+  </button>
+</header>
+
+<!-- ============================================================
+     SIDEBAR
+     ============================================================ -->
+<nav id="sidebar">
+  <div class="nav-section-label">Principal</div>
+  <button class="nav-item active" onclick="gotoPage('dashboard')">
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+      <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+    </svg>
+    Dashboard
+    <span class="nav-badge" id="nav-badge-today" style="display:none">0</span>
+  </button>
+  <button class="nav-item" onclick="gotoPage('leads')">
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>
+      <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
+    </svg>
+    Leads
+    <span class="nav-badge" id="nav-badge-hot" style="display:none">0</span>
+  </button>
+  <button class="nav-item" onclick="gotoPage('agenda')">
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+    </svg>
+    Agenda
+  </button>
+
+  <div class="nav-section-label">Adicionar</div>
+  <button class="nav-item" onclick="openAddLead()">
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/>
+    </svg>
+    Novo Lead
+  </button>
+
+  <div style="flex:1"></div>
+  <div style="padding: 8px; border-top: 1px solid var(--border); margin-top: 8px;">
+    <div style="font-size:11px; color:var(--text-3); text-align:center; line-height:1.6;">
+      💾 Dados salvos localmente<br>
+      <span id="db-mode-label">Modo: Local</span>
+    </div>
+  </div>
+</nav>
+
+<!-- ============================================================
+     MAIN CONTENT
+     ============================================================ -->
+<main id="main">
+
+  <!-- ALERT BANNER -->
+  <div id="alert-banner">
+    <div class="alert-icon">🔔</div>
+    <div class="alert-content">
+      <div class="alert-title" id="alert-title">Atenção! Follow-ups pendentes</div>
+      <div class="alert-sub" id="alert-sub">Você tem contatos para fazer agora.</div>
+    </div>
+    <button class="btn btn-sm" style="background:white;color:var(--hot);flex-shrink:0" onclick="gotoPage('agenda')">Ver Agenda</button>
+  </div>
+
+  <!-- ================= DASHBOARD ================= -->
+  <section class="page active" id="page-dashboard">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Bom dia! 🌿</div>
+        <div class="page-subtitle" id="dash-greeting">Veja o que precisa de atenção hoje.</div>
+      </div>
+      <button class="btn btn-primary" onclick="openAddLead()">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        Novo Lead
+      </button>
+    </div>
+
+    <div class="stats-grid" id="stats-grid"></div>
+
+    <div class="dash-grid">
+      <div>
+        <div class="tasks-section">
+          <div class="tasks-header">
+            <div class="tasks-title">📋 Follow-ups de Hoje</div>
+            <button class="btn btn-ghost btn-sm" onclick="gotoPage('agenda')">Ver todos</button>
+          </div>
+          <div id="today-tasks"></div>
+        </div>
+
+        <div class="tasks-section">
+          <div class="tasks-header">
+            <div class="tasks-title">🔥 Leads Quentes</div>
+          </div>
+          <div id="hot-leads-list"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="tasks-section">
+          <div class="tasks-header">
+            <div class="tasks-title">⚠️ Em Atraso</div>
+          </div>
+          <div id="overdue-list"></div>
+        </div>
+
+        <div class="tasks-section">
+          <div class="tasks-header">
+            <div class="tasks-title">⏳ Aguardando Resposta</div>
+          </div>
+          <div id="waiting-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= LEADS ================= -->
+  <section class="page" id="page-leads">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Leads</div>
+        <div class="page-subtitle" id="leads-count-label">Todos os contatos</div>
+      </div>
+      <button class="btn btn-primary" onclick="openAddLead()">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        Novo Lead
+      </button>
+    </div>
+
+    <div class="filter-bar">
+      <div class="search-box">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="text" placeholder="Buscar por nome, telefone..." id="search-input" oninput="renderLeads()">
+      </div>
+    </div>
+
+    <div class="filter-tabs" id="filter-tabs">
+      <button class="filter-tab active" data-filter="all" onclick="setFilter(this,'all')">Todos</button>
+      <button class="filter-tab" data-filter="quente" onclick="setFilter(this,'quente')">🔥 Quentes</button>
+      <button class="filter-tab" data-filter="visita" onclick="setFilter(this,'visita')">👀 Visita</button>
+      <button class="filter-tab" data-filter="aguardando" onclick="setFilter(this,'aguardando')">⏳ Aguardando</button>
+      <button class="filter-tab" data-filter="negociacao" onclick="setFilter(this,'negociacao')">💬 Negociação</button>
+      <button class="filter-tab" data-filter="frio" onclick="setFilter(this,'frio')">❄️ Frios</button>
+      <button class="filter-tab" data-filter="novo" onclick="setFilter(this,'novo')">🆕 Novos</button>
+      <button class="filter-tab" data-filter="fechado" onclick="setFilter(this,'fechado')">✅ Fechados</button>
+      <button class="filter-tab" data-filter="perdido" onclick="setFilter(this,'perdido')">❌ Perdidos</button>
+    </div>
+
+    <div class="lead-list" id="lead-list"></div>
+  </section>
+
+  <!-- ================= AGENDA ================= -->
+  <section class="page" id="page-agenda">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Agenda</div>
+        <div class="page-subtitle">Follow-ups programados</div>
+      </div>
+    </div>
+    <div class="agenda-list" id="agenda-list"></div>
+  </section>
+
+</main>
+
+<!-- ============================================================
+     BOTTOM NAV (mobile)
+     ============================================================ -->
+<nav id="bottom-nav">
+  <div class="bottom-nav-items">
+    <button class="bnav-item active" onclick="gotoPage('dashboard')">
+      <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+        <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+      </svg>
+      Início
+      <span class="bnav-badge" id="bnav-badge-today" style="display:none">0</span>
+    </button>
+    <button class="bnav-item" onclick="gotoPage('leads')">
+      <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>
+        <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
+      </svg>
+      Leads
+      <span class="bnav-badge" id="bnav-badge-hot" style="display:none">0</span>
+    </button>
+    <button class="bnav-item" onclick="gotoPage('agenda')">
+      <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+      </svg>
+      Agenda
+    </button>
+  </div>
+</nav>
+
+<!-- FAB -->
+<button id="fab" onclick="openAddLead()" title="Novo Lead">+</button>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- ============================================================
+     NOTIFICATION PANEL
+     ============================================================ -->
+<div id="notif-panel">
+  <div class="notif-panel-header">
+    <div class="notif-panel-title">🔔 Notificações</div>
+    <button class="modal-close" onclick="toggleNotifPanel()">✕</button>
+  </div>
+  <div id="notif-list"></div>
+</div>
+
+<!-- ============================================================
+     MODAL OVERLAY
+     ============================================================ -->
+<div id="modal-overlay" onclick="closeModalOnOverlay(event)">
+  <div class="modal" id="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Novo Lead</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer" id="modal-footer"></div>
+  </div>
+</div>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+/* ============================================================
+   FIREBASE CONFIG
+   ============================================================
+   Para habilitar sincronização entre dispositivos:
+   1. Acesse https://console.firebase.google.com/
+   2. Crie um projeto e um Realtime Database
+   3. Substitua as credenciais abaixo
+
+   Se as credenciais forem mantidas como "YOUR_...", o sistema
+   usará armazenamento LOCAL (apenas neste dispositivo).
+   ============================================================ */
+const FIREBASE_CONFIG = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_AUTH_DOMAIN",
+  databaseURL: "YOUR_DATABASE_URL",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_STORAGE_BUCKET",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+// ============================================================
+//   DATA LAYER
+// ============================================================
+let USE_FIREBASE = false;
+let DB_REF = null;
+let leads = {};       // { id: Lead }
+let interactions = {}; // { id: Interaction }
+
+function initDB() {
+  try {
+    if (!FIREBASE_CONFIG.apiKey.includes('YOUR_')) {
+      firebase.initializeApp(FIREBASE_CONFIG);
+      const db = firebase.database();
+      DB_REF = db.ref('csp_crm');
+      USE_FIREBASE = true;
+      document.getElementById('db-mode-label').textContent = '☁️ Firebase (Multi-dispositivo)';
+
+      DB_REF.on('value', snap => {
+        const val = snap.val() || {};
+        leads = val.leads || {};
+        interactions = val.interactions || {};
+        refresh();
+      });
+    } else {
+      loadLocal();
+    }
+  } catch(e) {
+    console.warn('Firebase error, using local:', e);
+    loadLocal();
+  }
+}
+
+function loadLocal() {
+  try {
+    leads        = JSON.parse(localStorage.getItem('csp_leads') || '{}');
+    interactions = JSON.parse(localStorage.getItem('csp_interactions') || '{}');
+  } catch(e) { leads = {}; interactions = {}; }
+  refresh();
+}
+
+function saveLocal() {
+  localStorage.setItem('csp_leads', JSON.stringify(leads));
+  localStorage.setItem('csp_interactions', JSON.stringify(interactions));
+}
+
+async function saveLead(lead) {
+  leads[lead.id] = lead;
+  if (USE_FIREBASE) {
+    await DB_REF.child('leads/' + lead.id).set(lead);
+  } else {
+    saveLocal();
+  }
+  refresh();
+}
+
+async function deleteLead(id) {
+  delete leads[id];
+  // remove interactions for this lead
+  Object.keys(interactions).forEach(k => {
+    if (interactions[k].leadId === id) delete interactions[k];
+  });
+  if (USE_FIREBASE) {
+    await DB_REF.child('leads/' + id).remove();
+    // re-save interactions
+    await DB_REF.child('interactions').set(interactions);
+  } else {
+    saveLocal();
+  }
+  refresh();
+}
+
+async function saveInteraction(interaction) {
+  interactions[interaction.id] = interaction;
+  if (USE_FIREBASE) {
+    await DB_REF.child('interactions/' + interaction.id).set(interaction);
+  } else {
+    saveLocal();
+  }
+}
+
+// ============================================================
+//   CONSTANTS
+// ============================================================
+const STATUS_INFO = {
+  novo:       { label: 'Novo Lead',        badge: 'badge-new',     color: '#1565C0', emoji: '🆕' },
+  quente:     { label: 'Lead Quente',      badge: 'badge-hot',     color: '#C1121F', emoji: '🔥' },
+  aguardando: { label: 'Aguardando Resposta', badge:'badge-waiting',color:'#E09000', emoji: '⏳' },
+  visita:     { label: 'Visita Agendada',  badge: 'badge-visit',   color: '#9B59B6', emoji: '👀' },
+  negociacao: { label: 'Em Negociação',    badge: 'badge-nego',    color: '#16537E', emoji: '💬' },
+  fechado:    { label: 'Fechado / Ganho',  badge: 'badge-won',     color: '#1A7A4A', emoji: '✅' },
+  perdido:    { label: 'Perdido',          badge: 'badge-lost',    color: '#7D7D8C', emoji: '❌' },
+  frio:       { label: 'Lead Frio',        badge: 'badge-cold',    color: '#457B9D', emoji: '❄️' },
+};
+
+const EVENT_TYPES = ['Casamento','Aniversário','Formatura','Corporativo','Confraternização','Debutante','Batizado','Outros'];
+const SOURCES = ['Instagram','WhatsApp','Indicação','Google','Facebook','Site','Ligação','Outros'];
+const INTERACTION_TYPES = { mensagem:'💬 Mensagem', ligacao:'📞 Ligação', whatsapp:'🟢 WhatsApp', email:'📧 E-mail', visita:'🏡 Visita', reuniao:'🤝 Reunião' };
+
+// ============================================================
+//   UTILITIES
+// ============================================================
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const [y,m,d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function fmtDateFull(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T00:00:00');
+  return d.toLocaleDateString('pt-BR', { weekday:'short', day:'2-digit', month:'short', year:'numeric' });
+}
+
+function todayISO() {
+  const n = new Date();
+  return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
+}
+
+function relativeDate(iso) {
+  if (!iso) return null;
+  const today = todayISO();
+  if (iso < today) return 'overdue';
+  if (iso === today) return 'today';
+  return 'future';
+}
+
+function daysDiff(iso) {
+  const a = new Date(iso + 'T00:00:00');
+  const b = new Date(todayISO() + 'T00:00:00');
+  return Math.round((a - b) / 86400000);
+}
+
+function avatarColor(name) {
+  const colors = ['#1A7A4A','#C1121F','#16537E','#9B59B6','#E09000','#1565C0','#7D4A2D'];
+  let h = 0;
+  for (let c of (name||'?')) h = (h*31 + c.charCodeAt(0)) & 0xFFFFFFFF;
+  return colors[Math.abs(h) % colors.length];
+}
+
+function initials(name) {
+  const parts = (name||'?').trim().split(' ');
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return (name||'?')[0].toUpperCase();
+}
+
+function showToast(msg, ms=2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), ms);
+}
+
+// ============================================================
+//   CLOCK
+// ============================================================
+const WEEKDAYS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const MONTHS   = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+function updateClock() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  document.getElementById('clock').textContent = `${hh}:${mm}`;
+  document.getElementById('date-display').textContent =
+    `${WEEKDAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]}`;
+
+  // update greeting
+  const hour = now.getHours();
+  const greet = hour < 12 ? 'Bom dia! 🌤️' : hour < 18 ? 'Boa tarde! ☀️' : 'Boa noite! 🌙';
+  const el = document.getElementById('page-title-greeting');
+  if (el) el.textContent = greet;
+  const pt = document.querySelector('#page-dashboard .page-title');
+  if (pt) pt.textContent = greet;
+}
+
+// ============================================================
+//   NAVIGATION
+// ============================================================
+let currentPage = 'dashboard';
+let currentFilter = 'all';
+
+function gotoPage(page) {
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+
+  document.querySelectorAll('.nav-item').forEach(n => {
+    n.classList.toggle('active', n.textContent.trim().toLowerCase().includes(
+      page === 'dashboard' ? 'dashboard' : page === 'leads' ? 'leads' : 'agenda'
+    ));
+  });
+  document.querySelectorAll('.bnav-item').forEach((n,i) => {
+    n.classList.toggle('active', ['dashboard','leads','agenda'][i] === page);
+  });
+
+  if (page === 'leads')   renderLeads();
+  if (page === 'agenda')  renderAgenda();
+  if (page === 'dashboard') renderDashboard();
+}
+
+function setFilter(el, filter) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderLeads();
+}
+
+// ============================================================
+//   RENDER
+// ============================================================
+function refresh() {
+  updateClock();
+  checkNotifications();
+  if (currentPage === 'dashboard') renderDashboard();
+  if (currentPage === 'leads')     renderLeads();
+  if (currentPage === 'agenda')    renderAgenda();
+}
+
+/* ---------- DASHBOARD ---------- */
+function renderDashboard() {
+  const all     = Object.values(leads);
+  const today   = todayISO();
+  const hot     = all.filter(l => l.status === 'quente');
+  const visit   = all.filter(l => l.status === 'visita');
+  const won     = all.filter(l => l.status === 'fechado');
+  const todayFU = all.filter(l => l.nextFollowUp === today);
+  const overdue = all.filter(l => l.nextFollowUp && l.nextFollowUp < today && l.status !== 'fechado' && l.status !== 'perdido');
+
+  // Stats
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card green" onclick="gotoPage('leads')">
+      <div class="stat-icon">👥</div>
+      <div class="stat-value">${all.length}</div>
+      <div class="stat-label">Total de Leads</div>
+    </div>
+    <div class="stat-card hot" onclick="setFilter(document.querySelector('[data-filter=quente]'),'quente');gotoPage('leads')">
+      <div class="stat-icon">🔥</div>
+      <div class="stat-value">${hot.length}</div>
+      <div class="stat-label">Leads Quentes</div>
+    </div>
+    <div class="stat-card gold" onclick="gotoPage('agenda')">
+      <div class="stat-icon">📋</div>
+      <div class="stat-value">${todayFU.length + overdue.length}</div>
+      <div class="stat-label">Follow-ups Hoje</div>
+    </div>
+    <div class="stat-card blue" onclick="setFilter(document.querySelector('[data-filter=visita]'),'visita');gotoPage('leads')">
+      <div class="stat-icon">👀</div>
+      <div class="stat-value">${visit.length}</div>
+      <div class="stat-label">Visitas Agendadas</div>
+    </div>
+    <div class="stat-card purple" onclick="setFilter(document.querySelector('[data-filter=fechado]'),'fechado');gotoPage('leads')">
+      <div class="stat-icon">✅</div>
+      <div class="stat-value">${won.length}</div>
+      <div class="stat-label">Contratos Fechados</div>
+    </div>
+  `;
+
+  // Today tasks
+  const todayEl = document.getElementById('today-tasks');
+  if (todayFU.length === 0) {
+    todayEl.innerHTML = '<div class="empty-state" style="padding:24px"><div class="big-icon">🎉</div><p>Nenhum follow-up para hoje!</p></div>';
+  } else {
+    todayEl.innerHTML = todayFU.map(l => taskItemHTML(l, 'today-task')).join('');
+  }
+
+  // Overdue
+  const overdueEl = document.getElementById('overdue-list');
+  if (overdue.length === 0) {
+    overdueEl.innerHTML = '<div class="empty-state" style="padding:24px"><div class="big-icon">👍</div><p>Nenhum em atraso!</p></div>';
+  } else {
+    overdueEl.innerHTML = overdue.slice(0,5).map(l => taskItemHTML(l, 'overdue')).join('');
+    if (overdue.length > 5) overdueEl.innerHTML += `<div style="text-align:center;padding:8px;font-size:13px;color:var(--text-2)">+${overdue.length-5} mais</div>`;
+  }
+
+  // Hot leads
+  const hotEl = document.getElementById('hot-leads-list');
+  if (hot.length === 0) {
+    hotEl.innerHTML = '<div class="empty-state" style="padding:24px"><div class="big-icon">📊</div><p>Nenhum lead quente ainda.</p></div>';
+  } else {
+    hotEl.innerHTML = hot.slice(0,4).map(l => taskItemHTML(l, '')).join('');
+  }
+
+  // Waiting
+  const waiting = all.filter(l => l.status === 'aguardando');
+  const waitEl  = document.getElementById('waiting-list');
+  if (waiting.length === 0) {
+    waitEl.innerHTML = '<div class="empty-state" style="padding:24px"><div class="big-icon">✨</div><p>Nenhum aguardando resposta.</p></div>';
+  } else {
+    waitEl.innerHTML = waiting.slice(0,4).map(l => taskItemHTML(l, '')).join('');
+  }
+}
+
+function taskItemHTML(lead, extraClass) {
+  const si  = STATUS_INFO[lead.status] || STATUS_INFO.novo;
+  const rel = relativeDate(lead.nextFollowUp);
+  let timeLabel = '', timeCls = '', timeText = '';
+  if (rel === 'overdue') {
+    const d = Math.abs(daysDiff(lead.nextFollowUp));
+    timeLabel = 'Atrasado'; timeCls = 'overdue'; timeText = d === 0 ? 'Hoje' : `${d}d atrás`;
+  } else if (rel === 'today') {
+    timeLabel = 'Hoje'; timeCls = 'today'; timeText = lead.nextFollowUpTime || 'Hoje';
+  } else if (lead.nextFollowUp) {
+    const d = daysDiff(lead.nextFollowUp);
+    timeLabel = 'Follow-up'; timeCls = 'future'; timeText = `em ${d}d`;
+  }
+
+  return `<div class="task-item ${extraClass}" onclick="openLeadDetail('${lead.id}')">
+    <div class="task-dot priority-${lead.priority||'media'}"></div>
+    <div class="task-body">
+      <div class="task-name">${esc(lead.name)}</div>
+      <div class="task-detail">
+        ${si.emoji} ${si.label}
+        ${lead.eventType ? ' · ' + esc(lead.eventType) : ''}
+        ${lead.eventDate ? ' · ' + fmtDate(lead.eventDate) : ''}
+      </div>
+    </div>
+    ${lead.nextFollowUp ? `<div class="task-time">
+      <div style="font-size:10px;color:var(--text-3)">${timeLabel}</div>
+      <div class="lead-followup-time ${timeCls}">${timeText}</div>
+    </div>` : ''}
+  </div>`;
+}
+
+/* ---------- LEADS ---------- */
+function renderLeads() {
+  const search = (document.getElementById('search-input')?.value || '').toLowerCase();
+  let list = Object.values(leads);
+
+  if (currentFilter !== 'all') list = list.filter(l => l.status === currentFilter);
+  if (search) list = list.filter(l =>
+    (l.name||'').toLowerCase().includes(search) ||
+    (l.phone||'').includes(search) ||
+    (l.email||'').toLowerCase().includes(search) ||
+    (l.eventType||'').toLowerCase().includes(search)
+  );
+
+  // sort: overdue first, then by nextFollowUp, then by createdAt desc
+  list.sort((a,b) => {
+    const ra = relativeDate(a.nextFollowUp), rb = relativeDate(b.nextFollowUp);
+    const score = r => r === 'overdue' ? 0 : r === 'today' ? 1 : r === 'future' ? 2 : 3;
+    if (score(ra) !== score(rb)) return score(ra) - score(rb);
+    if (a.nextFollowUp && b.nextFollowUp) return a.nextFollowUp.localeCompare(b.nextFollowUp);
+    return (b.createdAt||'').localeCompare(a.createdAt||'');
+  });
+
+  document.getElementById('leads-count-label').textContent = `${list.length} lead${list.length!==1?'s':''}`;
+
+  if (list.length === 0) {
+    document.getElementById('lead-list').innerHTML = `
+      <div class="empty-state">
+        <div class="big-icon">🌱</div>
+        <h3>Nenhum lead encontrado</h3>
+        <p>${search || currentFilter !== 'all' ? 'Tente outro filtro ou busca.' : 'Adicione seu primeiro lead!'}</p>
+        <button class="btn btn-primary" onclick="openAddLead()">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Novo Lead
+        </button>
+      </div>`;
+    return;
+  }
+
+  document.getElementById('lead-list').innerHTML = list.map(l => leadCardHTML(l)).join('');
+}
+
+function leadCardHTML(lead) {
+  const si  = STATUS_INFO[lead.status] || STATUS_INFO.novo;
+  const rel = relativeDate(lead.nextFollowUp);
+  let fuText = '', fuCls = '';
+  if (rel === 'overdue') {
+    const d = Math.abs(daysDiff(lead.nextFollowUp));
+    fuText = d===0 ? 'Hoje' : `${d}d atrás`; fuCls = 'overdue';
+  } else if (rel === 'today') {
+    fuText = lead.nextFollowUpTime || 'Hoje'; fuCls = 'today';
+  } else if (lead.nextFollowUp) {
+    const d = daysDiff(lead.nextFollowUp);
+    fuText = d===1 ? 'Amanhã' : `em ${d} dias`; fuCls = 'future';
+  }
+
+  const cardClass = rel === 'overdue' ? 'overdue' : rel === 'today' ? 'today' : '';
+
+  return `<div class="lead-card ${cardClass}" onclick="openLeadDetail('${lead.id}')">
+    <div class="lead-avatar" style="background:${avatarColor(lead.name)}">${initials(lead.name)}</div>
+    <div class="lead-info">
+      <div class="lead-name">${esc(lead.name)}</div>
+      <div class="lead-meta">
+        <span class="badge ${si.badge}">${si.emoji} ${si.label}</span>
+        ${lead.phone ? `<span class="lead-phone">📱 ${esc(lead.phone)}</span>` : ''}
+        ${lead.eventType ? `<span class="lead-event-date">· ${esc(lead.eventType)}</span>` : ''}
+        ${lead.eventDate ? `<span class="lead-event-date">· ${fmtDate(lead.eventDate)}</span>` : ''}
+      </div>
+    </div>
+    ${lead.nextFollowUp ? `<div class="lead-right">
+      <div class="lead-followup-label">Follow-up</div>
+      <div class="lead-followup-time ${fuCls}">${fuText}</div>
+    </div>` : ''}
+  </div>`;
+}
+
+/* ---------- AGENDA ---------- */
+function renderAgenda() {
+  const all = Object.values(leads)
+    .filter(l => l.nextFollowUp && l.status !== 'fechado' && l.status !== 'perdido')
+    .sort((a,b) => a.nextFollowUp.localeCompare(b.nextFollowUp));
+
+  if (all.length === 0) {
+    document.getElementById('agenda-list').innerHTML = `
+      <div class="empty-state">
+        <div class="big-icon">📅</div>
+        <h3>Agenda vazia</h3>
+        <p>Adicione follow-ups aos seus leads.</p>
+      </div>`;
+    return;
+  }
+
+  let html = '', lastDay = '';
+  for (const l of all) {
+    if (l.nextFollowUp !== lastDay) {
+      lastDay = l.nextFollowUp;
+      const rel = relativeDate(l.nextFollowUp);
+      let dayLabel = fmtDateFull(l.nextFollowUp);
+      if (rel === 'overdue') dayLabel = `⚠️ ${dayLabel} — Em atraso`;
+      else if (rel === 'today') dayLabel = `🔔 ${dayLabel} — HOJE`;
+      html += `<div class="agenda-day-label">${dayLabel}</div>`;
+    }
+    const si = STATUS_INFO[l.status] || STATUS_INFO.novo;
+    html += `<div class="agenda-item" onclick="openLeadDetail('${l.id}')">
+      <div class="agenda-time">${l.nextFollowUpTime || '—'}</div>
+      <div class="agenda-content">
+        <div class="agenda-name">${esc(l.name)}</div>
+        <div class="agenda-note">${si.emoji} ${si.label}${l.followUpNote ? ' · ' + esc(l.followUpNote) : ''}</div>
+      </div>
+      <span class="badge ${si.badge}">${si.label}</span>
+    </div>`;
+  }
+
+  document.getElementById('agenda-list').innerHTML = html;
+}
+
+// ============================================================
+//   NOTIFICATIONS
+// ============================================================
+function checkNotifications() {
+  const today = todayISO();
+  const all   = Object.values(leads);
+  const urgent = all.filter(l => l.nextFollowUp && l.nextFollowUp <= today && l.status !== 'fechado' && l.status !== 'perdido');
+
+  // Alert banner
+  const banner = document.getElementById('alert-banner');
+  if (urgent.length > 0) {
+    banner.classList.add('show');
+    document.getElementById('alert-title').textContent = `🔔 ${urgent.length} follow-up${urgent.length>1?'s':''} pendente${urgent.length>1?'s':''}!`;
+    document.getElementById('alert-sub').textContent = urgent.slice(0,3).map(l=>l.name).join(', ') + (urgent.length>3?`, e +${urgent.length-3} outros`:'');
+  } else {
+    banner.classList.remove('show');
+  }
+
+  // Badge on notification button
+  const badge = document.getElementById('notif-badge');
+  badge.style.display = urgent.length > 0 ? 'block' : 'none';
+
+  // Nav badges
+  const todayFU = all.filter(l => l.nextFollowUp === today);
+  const overdueAll = all.filter(l => l.nextFollowUp && l.nextFollowUp < today && l.status !== 'fechado' && l.status !== 'perdido');
+  const todayCount = todayFU.length + overdueAll.length;
+  const hotCount   = all.filter(l => l.status === 'quente').length;
+
+  ['nav-badge-today','bnav-badge-today'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.textContent = todayCount; el.style.display = todayCount > 0 ? '' : 'none'; }
+  });
+  ['nav-badge-hot','bnav-badge-hot'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.textContent = hotCount; el.style.display = hotCount > 0 ? '' : 'none'; }
+  });
+
+  // Notification panel
+  const notifList = document.getElementById('notif-list');
+  if (urgent.length === 0) {
+    notifList.innerHTML = '<div style="text-align:center;padding:32px;color:var(--text-2)">🎉 Nenhuma notificação pendente!</div>';
+  } else {
+    notifList.innerHTML = urgent.map(l => {
+      const rel = relativeDate(l.nextFollowUp);
+      const isOverdue = rel === 'overdue';
+      const d = isOverdue ? Math.abs(daysDiff(l.nextFollowUp)) : 0;
+      return `<div class="notif-item ${isOverdue?'urgent':''}" onclick="toggleNotifPanel();openLeadDetail('${l.id}')">
+        <div class="notif-item-name">${esc(l.name)}</div>
+        <div class="notif-item-text">${isOverdue ? `⚠️ Atrasado ${d>0?d+'d ':''}` : '🔔 Hoje'} · ${l.followUpNote||'Follow-up pendente'}</div>
+        <div class="notif-item-time">📱 ${l.phone||'Sem telefone'} · ${(STATUS_INFO[l.status]||STATUS_INFO.novo).label}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // Browser notification (once)
+  if (urgent.length > 0 && 'Notification' in window && Notification.permission === 'granted') {
+    const lastNotif = sessionStorage.getItem('last_notif');
+    const key = urgent.map(l=>l.id).join(',');
+    if (lastNotif !== key) {
+      sessionStorage.setItem('last_notif', key);
+      new Notification('🌿 Chácara São Pedro CRM', {
+        body: `${urgent.length} follow-up(s) para hoje: ${urgent[0].name}${urgent.length>1?'...':''}`,
+        icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><text y="32" font-size="28">🌿</text></svg>'
+      });
+    }
+  }
+
+  // Request permission
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+}
+
+function toggleNotifPanel() {
+  document.getElementById('notif-panel').classList.toggle('open');
+}
+
+// ============================================================
+//   MODAL: ADD / EDIT LEAD
+// ============================================================
+function openAddLead(prefill) {
+  const lead = prefill || {};
+  document.getElementById('modal-title').textContent = lead.id ? '✏️ Editar Lead' : '🌱 Novo Lead';
+
+  document.getElementById('modal-body').innerHTML = `
+  <div class="form-grid">
+    <div class="form-group span-2">
+      <label class="form-label">Nome Completo *</label>
+      <input class="form-control" id="f-name" placeholder="Ex: Maria Silva" value="${esc(lead.name||'')}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">WhatsApp / Telefone *</label>
+      <input class="form-control" id="f-phone" placeholder="(99) 99999-9999" value="${esc(lead.phone||'')}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">E-mail</label>
+      <input class="form-control" id="f-email" type="email" placeholder="email@exemplo.com" value="${esc(lead.email||'')}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Status *</label>
+      <select class="form-control" id="f-status">
+        ${Object.entries(STATUS_INFO).map(([k,v]) => `<option value="${k}" ${(lead.status||'novo')===k?'selected':''}>${v.emoji} ${v.label}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Prioridade</label>
+      <select class="form-control" id="f-priority">
+        <option value="alta"  ${(lead.priority||'media')==='alta' ?'selected':''}>🔴 Alta</option>
+        <option value="media" ${(lead.priority||'media')==='media'?'selected':''}>🟡 Média</option>
+        <option value="baixa" ${(lead.priority||'media')==='baixa'?'selected':''}>🟢 Baixa</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Tipo de Evento</label>
+      <select class="form-control" id="f-event-type">
+        <option value="">— Selecionar —</option>
+        ${EVENT_TYPES.map(e => `<option ${lead.eventType===e?'selected':''}>${e}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Data do Evento</label>
+      <input class="form-control" id="f-event-date" type="date" value="${lead.eventDate||''}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Nº de Convidados</label>
+      <input class="form-control" id="f-guests" type="number" min="1" placeholder="Ex: 150" value="${lead.guestCount||''}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Orçamento / Budget</label>
+      <input class="form-control" id="f-budget" placeholder="Ex: R$ 5.000" value="${esc(lead.budget||'')}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Origem do Lead</label>
+      <select class="form-control" id="f-source">
+        <option value="">— Selecionar —</option>
+        ${SOURCES.map(s => `<option ${lead.source===s?'selected':''}>${s}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Próximo Follow-up</label>
+      <input class="form-control" id="f-followup" type="date" value="${lead.nextFollowUp||''}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Horário do Follow-up</label>
+      <input class="form-control" id="f-followup-time" type="time" value="${lead.nextFollowUpTime||''}">
+    </div>
+    <div class="form-group span-2">
+      <label class="form-label">O que fazer no Follow-up?</label>
+      <input class="form-control" id="f-followup-note" placeholder="Ex: Ligar para confirmar data, Enviar proposta..." value="${esc(lead.followUpNote||'')}">
+    </div>
+    <div class="form-group span-2">
+      <label class="form-label">Observações</label>
+      <textarea class="form-control" id="f-notes" placeholder="Notas, detalhes do evento, preferências...">${esc(lead.notes||'')}</textarea>
+    </div>
+  </div>`;
+
+  document.getElementById('modal-footer').innerHTML = `
+    ${lead.id ? `<button class="btn btn-danger btn-sm" onclick="confirmDeleteLead('${lead.id}')">🗑️ Excluir</button>` : ''}
+    <div style="flex:1"></div>
+    <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn-primary" onclick="submitLead('${lead.id||''}')">
+      ${lead.id ? '💾 Salvar' : '✅ Cadastrar Lead'}
+    </button>`;
+
+  openModal();
+}
+
+async function submitLead(id) {
+  const name  = document.getElementById('f-name').value.trim();
+  const phone = document.getElementById('f-phone').value.trim();
+  if (!name)  { showToast('❌ Nome é obrigatório!'); return; }
+  if (!phone) { showToast('❌ Telefone é obrigatório!'); return; }
+
+  const lead = {
+    id:              id || uid(),
+    name,
+    phone,
+    email:           document.getElementById('f-email').value.trim(),
+    status:          document.getElementById('f-status').value,
+    priority:        document.getElementById('f-priority').value,
+    eventType:       document.getElementById('f-event-type').value,
+    eventDate:       document.getElementById('f-event-date').value,
+    guestCount:      document.getElementById('f-guests').value || '',
+    budget:          document.getElementById('f-budget').value.trim(),
+    source:          document.getElementById('f-source').value,
+    nextFollowUp:    document.getElementById('f-followup').value,
+    nextFollowUpTime:document.getElementById('f-followup-time').value,
+    followUpNote:    document.getElementById('f-followup-note').value.trim(),
+    notes:           document.getElementById('f-notes').value.trim(),
+    createdAt:       leads[id]?.createdAt || new Date().toISOString(),
+    updatedAt:       new Date().toISOString(),
+  };
+
+  await saveLead(lead);
+  closeModal();
+  showToast(id ? '✅ Lead atualizado!' : '🌱 Lead cadastrado com sucesso!');
+}
+
+function confirmDeleteLead(id) {
+  if (confirm('Tem certeza que deseja excluir este lead? Esta ação não pode ser desfeita.')) {
+    deleteLead(id);
+    closeModal();
+    showToast('🗑️ Lead excluído.');
+  }
+}
+
+// ============================================================
+//   MODAL: LEAD DETAIL
+// ============================================================
+function openLeadDetail(id) {
+  const lead = leads[id];
+  if (!lead) return;
+  const si = STATUS_INFO[lead.status] || STATUS_INFO.novo;
+  const hist = Object.values(interactions).filter(i => i.leadId === id).sort((a,b) => b.date.localeCompare(a.date));
+
+  const rel = relativeDate(lead.nextFollowUp);
+  let fuBanner = '';
+  if (rel === 'overdue') fuBanner = `<div style="background:var(--hot-bg);border:1.5px solid var(--hot);border-radius:8px;padding:10px 14px;margin-bottom:16px;color:var(--hot);font-weight:600;font-size:13px">⚠️ Follow-up em atraso desde ${fmtDate(lead.nextFollowUp)}${lead.followUpNote?' · '+esc(lead.followUpNote):''}</div>`;
+  else if (rel === 'today') fuBanner = `<div style="background:var(--warm-bg);border:1.5px solid var(--warm);border-radius:8px;padding:10px 14px;margin-bottom:16px;color:var(--warm);font-weight:600;font-size:13px">🔔 Follow-up HOJE ${lead.nextFollowUpTime?'às '+lead.nextFollowUpTime:''}${lead.followUpNote?' · '+esc(lead.followUpNote):''}</div>`;
+  else if (lead.nextFollowUp) fuBanner = `<div style="background:var(--cream);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:13px;color:var(--text-2)">📅 Próximo follow-up: <b>${fmtDate(lead.nextFollowUp)}</b>${lead.nextFollowUpTime?' às '+lead.nextFollowUpTime:''}${lead.followUpNote?' · '+esc(lead.followUpNote):''}</div>`;
+
+  document.getElementById('modal-title').innerHTML = `<span class="badge ${si.badge}" style="font-size:14px">${si.emoji} ${si.label}</span>`;
+  document.getElementById('modal-body').innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px">
+      <div class="lead-avatar" style="width:56px;height:56px;font-size:22px;background:${avatarColor(lead.name)}">${initials(lead.name)}</div>
+      <div>
+        <div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700">${esc(lead.name)}</div>
+        <div style="font-size:13px;color:var(--text-2);margin-top:3px">Cadastrado em ${new Date(lead.createdAt).toLocaleDateString('pt-BR')}</div>
+      </div>
+    </div>
+
+    ${fuBanner}
+
+    <div class="quick-actions">
+      ${lead.phone ? `<a class="wa-btn" href="https://wa.me/55${lead.phone.replace(/\D/g,'')}" target="_blank">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.115.549 4.1 1.509 5.83L0 24l6.335-1.652A11.954 11.954 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818c-1.96 0-3.792-.527-5.368-1.442l-.385-.228-3.979 1.037 1.06-3.87-.25-.398A9.82 9.82 0 012.18 12C2.18 6.574 6.574 2.18 12 2.18c5.426 0 9.82 4.394 9.82 9.82 0 5.426-4.394 9.818-9.82 9.818z"/></svg>
+        WhatsApp
+      </a>` : ''}
+      ${lead.phone ? `<a class="wa-btn" style="background:#4CAF50" href="tel:${lead.phone.replace(/\D/g,'')}" target="_blank">📞 Ligar</a>` : ''}
+      <button class="btn btn-outline btn-sm" onclick="closeModal();openAddLead(leads['${id}'])">✏️ Editar</button>
+      <button class="btn btn-primary btn-sm" onclick="openAddInteraction('${id}')">+ Interação</button>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Informações de Contato</div>
+      <div class="detail-row"><div class="detail-key">📱 Telefone</div><div class="detail-val">${esc(lead.phone)||'—'}</div></div>
+      <div class="detail-row"><div class="detail-key">📧 E-mail</div><div class="detail-val">${esc(lead.email)||'—'}</div></div>
+      <div class="detail-row"><div class="detail-key">📣 Origem</div><div class="detail-val">${esc(lead.source)||'—'}</div></div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Evento</div>
+      <div class="detail-row"><div class="detail-key">🎉 Tipo</div><div class="detail-val">${esc(lead.eventType)||'—'}</div></div>
+      <div class="detail-row"><div class="detail-key">📅 Data</div><div class="detail-val">${lead.eventDate?fmtDateFull(lead.eventDate):'—'}</div></div>
+      <div class="detail-row"><div class="detail-key">👥 Convidados</div><div class="detail-val">${lead.guestCount||'—'}</div></div>
+      <div class="detail-row"><div class="detail-key">💰 Budget</div><div class="detail-val">${esc(lead.budget)||'—'}</div></div>
+    </div>
+
+    ${lead.notes ? `<div class="detail-section">
+      <div class="detail-section-title">Observações</div>
+      <div style="background:var(--cream);border-radius:8px;padding:12px;font-size:14px;color:var(--text)">${esc(lead.notes)}</div>
+    </div>` : ''}
+
+    <div class="detail-section">
+      <div class="detail-section-title" style="display:flex;justify-content:space-between">
+        <span>Histórico de Interações (${hist.length})</span>
+        <button onclick="openAddInteraction('${id}')" style="font-size:11px;background:none;border:none;color:var(--green-mid);cursor:pointer;font-weight:600">+ Adicionar</button>
+      </div>
+      ${hist.length === 0
+        ? '<div style="color:var(--text-3);font-size:13px;padding:8px 0">Nenhuma interação registrada.</div>'
+        : hist.map(i => `<div class="history-item">
+            <div class="history-header">
+              <div class="history-type">${INTERACTION_TYPES[i.type]||i.type}</div>
+              <div class="history-date">${new Date(i.date).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div>
+            </div>
+            <div class="history-content">${esc(i.content)}</div>
+          </div>`).join('')}
+    </div>
+  `;
+
+  document.getElementById('modal-footer').innerHTML = `
+    <div style="font-size:12px;color:var(--text-3)">Última atualização: ${new Date(lead.updatedAt||lead.createdAt).toLocaleString('pt-BR')}</div>
+    <div style="flex:1"></div>
+    <button class="btn btn-ghost" onclick="closeModal()">Fechar</button>
+    <button class="btn btn-primary" onclick="closeModal();openAddLead(leads['${id}'])">✏️ Editar Lead</button>
+  `;
+
+  openModal();
+}
+
+// ============================================================
+//   MODAL: ADD INTERACTION
+// ============================================================
+function openAddInteraction(leadId) {
+  const lead = leads[leadId];
+  document.getElementById('modal-title').textContent = '📝 Registrar Interação';
+  const now = new Date();
+  const localDate = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}T${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+  document.getElementById('modal-body').innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;background:var(--cream);border-radius:8px;padding:12px;margin-bottom:20px">
+      <div class="lead-avatar" style="width:40px;height:40px;font-size:16px;background:${avatarColor(lead.name)}">${initials(lead.name)}</div>
+      <div>
+        <div style="font-weight:600">${esc(lead.name)}</div>
+        <div style="font-size:12px;color:var(--text-2)">${lead.phone||''}</div>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Tipo de Interação</label>
+        <select class="form-control" id="i-type">
+          ${Object.entries(INTERACTION_TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Data e Hora</label>
+        <input class="form-control" id="i-date" type="datetime-local" value="${localDate}">
+      </div>
+      <div class="form-group span-2">
+        <label class="form-label">Descrição / O que foi conversado *</label>
+        <textarea class="form-control" id="i-content" placeholder="Descreva o que foi conversado, resultado da ligação, etc." style="min-height:100px"></textarea>
+      </div>
+      <div class="divider span-2"></div>
+      <div class="form-group">
+        <label class="form-label">Próximo Follow-up</label>
+        <input class="form-control" id="i-next-followup" type="date" value="${lead.nextFollowUp||''}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Horário</label>
+        <input class="form-control" id="i-next-time" type="time" value="${lead.nextFollowUpTime||''}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Novo Status</label>
+        <select class="form-control" id="i-status">
+          ${Object.entries(STATUS_INFO).map(([k,v])=>`<option value="${k}" ${lead.status===k?'selected':''}>${v.emoji} ${v.label}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">O que fazer no Follow-up?</label>
+        <input class="form-control" id="i-followup-note" placeholder="Ligar, enviar proposta..." value="${esc(lead.followUpNote||'')}">
+      </div>
+    </div>
+  `;
+
+  document.getElementById('modal-footer').innerHTML = `
+    <button class="btn btn-ghost" onclick="openLeadDetail('${leadId}')">← Voltar</button>
+    <button class="btn btn-primary" onclick="submitInteraction('${leadId}')">💾 Salvar Interação</button>
+  `;
+}
+
+async function submitInteraction(leadId) {
+  const content = document.getElementById('i-content').value.trim();
+  if (!content) { showToast('❌ Descreva o que foi conversado!'); return; }
+
+  const interaction = {
+    id:      uid(),
+    leadId,
+    type:    document.getElementById('i-type').value,
+    content,
+    date:    document.getElementById('i-date').value,
+    createdAt: new Date().toISOString(),
+  };
+  await saveInteraction(interaction);
+
+  // Update lead
+  const lead = { ...leads[leadId] };
+  lead.status         = document.getElementById('i-status').value;
+  lead.nextFollowUp   = document.getElementById('i-next-followup').value;
+  lead.nextFollowUpTime = document.getElementById('i-next-time').value;
+  lead.followUpNote   = document.getElementById('i-followup-note').value.trim();
+  lead.updatedAt      = new Date().toISOString();
+  await saveLead(lead);
+
+  closeModal();
+  showToast('✅ Interação registrada!');
+}
+
+// ============================================================
+//   MODAL HELPERS
+// ============================================================
+function openModal()  { document.getElementById('modal-overlay').classList.add('open'); }
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+function closeModalOnOverlay(e) { if (e.target === document.getElementById('modal-overlay')) closeModal(); }
+
+// ============================================================
+//   INIT
+// ============================================================
+function init() {
+  updateClock();
+  setInterval(() => {
+    updateClock();
+    checkNotifications();
+  }, 30000); // every 30s
+
+  // Full refresh every 5 minutes
+  setInterval(() => {
+    if (!USE_FIREBASE) loadLocal();
+    refresh();
+  }, 300000);
+
+  initDB();
+}
+
+init();
+</script>
+</body>
+</html>
